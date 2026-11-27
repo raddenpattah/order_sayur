@@ -7,13 +7,15 @@ final supabaseProvider = Provider<SupabaseClient>(
   (ref) => Supabase.instance.client,
 );
 
-final sessionProvider = StreamProvider<Session?>((ref) async* {
+final authStateProvider = StreamProvider<AuthState>((ref) async* {
   final client = ref.watch(supabaseProvider);
-  yield client.auth.currentSession;
-  await for (final event in client.auth.onAuthStateChange) {
-    yield event.session;
+  yield AuthState(AuthChangeEvent.initialSession, client.auth.currentSession);
+  await for (final state in client.auth.onAuthStateChange) {
+    yield state;
   }
 });
+
+final passwordRecoveryProvider = StateProvider<bool>((ref) => false);
 
 final profileProvider =
     FutureProvider.family<Profile?, String>((ref, userId) async {

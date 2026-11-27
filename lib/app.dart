@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/providers/app_providers.dart';
 import 'core/theme/app_theme.dart';
 import 'features/admin/admin_page.dart';
 import 'features/auth/login_page.dart';
+import 'features/auth/password_reset_page.dart';
 import 'features/produk/customer_shell.dart';
 
 class IntelFreshApp extends ConsumerWidget {
@@ -13,7 +15,17 @@ class IntelFreshApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionProvider);
+    ref.listen(authStateProvider, (previous, next) {
+      next.whenData((state) {
+        if (state.event == AuthChangeEvent.passwordRecovery) {
+          ref.read(passwordRecoveryProvider.notifier).state = true;
+        } else if (state.event == AuthChangeEvent.signedOut) {
+          ref.read(passwordRecoveryProvider.notifier).state = false;
+        }
+      });
+    });
+    final isPasswordRecovery = ref.watch(passwordRecoveryProvider);
+    final authState = ref.watch(authStateProvider);
     return MaterialApp(
       title: 'IntelFresh',
       debugShowCheckedModeBanner: false,
@@ -27,28 +39,32 @@ class IntelFreshApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      home: session.when(
-        loading: () => const _LoadingPage(),
-        error: (error, stack) => _ErrorPage(error: error),
-        data: (activeSession) {
-          if (activeSession == null) return const LoginPage();
-          final profile = ref.watch(profileProvider(activeSession.user.id));
-          return profile.when(
-            loading: () => const _LoadingPage(),
-            error: (error, stack) => _ErrorPage(error: error),
-            data: (value) {
-              if (value == null) {
-                return const _ErrorPage(
-                  error: 'Profil tidak ditemukan. Hubungi admin.',
+      home: isPasswordRecovery
+          ? const PasswordResetPage()
+          : authState.when(
+              loading: () => const _LoadingPage(),
+              error: (error, stack) => _ErrorPage(error: error),
+              data: (state) {
+                final activeSession = state.session;
+                if (activeSession == null) return const LoginPage();
+                final profile =
+                    ref.watch(profileProvider(activeSession.user.id));
+                return profile.when(
+                  loading: () => const _LoadingPage(),
+                  error: (error, stack) => _ErrorPage(error: error),
+                  data: (value) {
+                    if (value == null) {
+                      return const _ErrorPage(
+                        error: 'Profil tidak ditemukan. Hubungi admin.',
+                      );
+                    }
+                    return value.role == 'admin'
+                        ? const AdminPage()
+                        : const CustomerShell();
+                  },
                 );
-              }
-              return value.role == 'admin'
-                  ? const AdminPage()
-                  : const CustomerShell();
-            },
-          );
-        },
-      ),
+              },
+            ),
     );
   }
 }

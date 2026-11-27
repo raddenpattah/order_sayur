@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_providers.dart';
 import 'auth_repository.dart';
+import 'forgot_password_page.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -43,7 +44,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Akun berhasil dibuat. Silakan masuk.')),
+            const SnackBar(
+                content: Text('Akun berhasil dibuat. Silakan masuk.')),
           );
           setState(() => _isSignUp = false);
         }
@@ -81,7 +83,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       const Text(
                         'IntelFresh',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 28, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -92,7 +95,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       if (_isSignUp) ...[
                         TextFormField(
                           controller: _nama,
-                          decoration: const InputDecoration(labelText: 'Nama lengkap'),
+                          decoration:
+                              const InputDecoration(labelText: 'Nama lengkap'),
                           validator: (value) =>
                               value == null || value.trim().isEmpty
                                   ? 'Nama wajib diisi'
@@ -102,7 +106,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         TextFormField(
                           controller: _telepon,
                           keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(labelText: 'Nomor telepon'),
+                          decoration:
+                              const InputDecoration(labelText: 'Nomor telepon'),
                         ),
                         const SizedBox(height: 12),
                       ],
@@ -110,19 +115,36 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
                         decoration: const InputDecoration(labelText: 'Email'),
-                        validator: (value) => value == null || !value.contains('@')
-                            ? 'Masukkan email yang valid'
-                            : null,
+                        validator: (value) =>
+                            value == null || !value.contains('@')
+                                ? 'Masukkan email yang valid'
+                                : null,
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _password,
                         obscureText: true,
-                        decoration: const InputDecoration(labelText: 'Kata sandi'),
+                        decoration:
+                            const InputDecoration(labelText: 'Kata sandi'),
                         validator: (value) => value == null || value.length < 6
                             ? 'Kata sandi minimal 6 karakter'
                             : null,
                       ),
+                      if (!_isSignUp)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            const ForgotPasswordPage(),
+                                      ),
+                                    ),
+                            child: const Text('Lupa kata sandi?'),
+                          ),
+                        ),
                       const SizedBox(height: 18),
                       FilledButton(
                         onPressed: _busy ? null : _submit,
